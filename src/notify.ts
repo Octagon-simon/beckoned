@@ -16,6 +16,14 @@ const NOTIFIER_BIN = join(
   "beckon-notifier",
 );
 
+export interface ClickTarget {
+  /** Brings the app forward generically — used when editorCliPath/cwd aren't available, or as the fallback if the CLI invocation itself fails. */
+  activateBundleId?: string;
+  /** A VS-Code-fork CLI path — when paired with `cwd`, reuses the exact already-open window for that project instead of just activating the app. */
+  editorCliPath?: string;
+  cwd?: string;
+}
+
 /**
  * Fires a native macOS notification via the beckon-notifier helper — a
  * small signed .app bundle (native/BeckonNotifier) built specifically to
@@ -24,18 +32,19 @@ const NOTIFIER_BIN = join(
  * click action that never worked reliably) could do that. See
  * docs/known-issues/notification-sender-identity.md.
  *
- * `activateBundleId`, when known, brings that app forward on click (no
- * Accessibility permission needed for whole-app activation — only a
- * specific window/tab would need that, which this doesn't attempt).
+ * `target`, when known, brings the right thing forward on click: the exact
+ * window (via the editor's own CLI, e.g. `code -r <path>`) if we found one,
+ * else just the whole app. Neither needs Accessibility permission.
  * Fire-and-forget — a failure here should never take the daemon down.
  */
-export function notifyMac(title: string, subtitle: string, message: string, activateBundleId?: string): void {
+export function notifyMac(title: string, subtitle: string, message: string, target?: ClickTarget): void {
   if (!existsSync(NOTIFIER_BIN)) {
     console.error(`[beckon] notifier binary missing at ${NOTIFIER_BIN} — run scripts/build-notifier.sh`);
     return;
   }
   const args = ["-title", title, "-subtitle", subtitle, "-message", message];
-  if (activateBundleId) args.push("-activate", activateBundleId);
+  if (target?.activateBundleId) args.push("-activate", target.activateBundleId);
+  if (target?.editorCliPath && target.cwd) args.push("-reuseCli", target.editorCliPath, "-reuseProject", target.cwd);
   execFile(NOTIFIER_BIN, args, (err, _stdout, stderr) => {
     if (err) console.error("[beckon] notification failed:", err.message, stderr);
   });

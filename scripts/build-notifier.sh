@@ -47,10 +47,13 @@ EOF
 echo "Ad-hoc signing..."
 codesign --force --deep --sign - "$APP_DIR"
 
-# Without this, a freshly built .app in a non-/Applications folder often
-# shows a generic icon in notifications until Launch Services indexes it
-# some other way (e.g. being opened once from Finder) — confirmed live.
-echo "Registering with Launch Services (fixes icon not showing)..."
-/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister -f "$APP_DIR"
+# `-f` alone left stale Info.plist keys (e.g. a missing CFBundleIconFile
+# from an earlier build) in Launch Services' cached record for this bundle
+# id — confirmed live. Full unregister-then-register picks up changes
+# reliably; `-f` alone did not.
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister"
+echo "Registering with Launch Services..."
+"$LSREGISTER" -u "$APP_DIR" >/dev/null 2>&1 || true
+"$LSREGISTER" -f "$APP_DIR"
 
 echo "Built: $APP_DIR"
