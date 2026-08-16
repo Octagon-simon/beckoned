@@ -23,16 +23,21 @@ const DEBOUNCE_MS = 4000;
 const lastNotifiedAt = new Map<string, number>();
 
 function handleEvent(event: BeckonEvent): void {
+  console.log("[beckon] event received:", JSON.stringify(event));
   const last = lastNotifiedAt.get(event.sessionId) ?? 0;
-  if (event.receivedAt - last < DEBOUNCE_MS) return;
+  if (event.receivedAt - last < DEBOUNCE_MS) {
+    console.log("[beckon] debounced, skipping");
+    return;
+  }
   lastNotifiedAt.set(event.sessionId, event.receivedAt);
 
   const label = labelFor(event.kind);
   // Two sessions can share a project (two tabs, same repo) — the session id
   // fragment is the only thing in the hook payload that tells them apart,
-  // even though it's not a friendly name.
+  // even though it's not a friendly name. Shown in the text itself since
+  // there's no reliable click-to-focus (see notify.ts).
   const sessionTag = event.sessionId.slice(-6);
-  notifyMac("Claude needs you", `${event.project} · ${sessionTag}`, label, event.project);
+  notifyMac("Claude needs you", `${event.project} · ${sessionTag}`, label);
   // Re-read on every event (cheap, debounced to ~1 per 4s per session) so a
   // topic set up after the daemon started takes effect without a restart.
   // Plain hyphen, not an em dash — ntfy's Title goes out as an HTTP header,
