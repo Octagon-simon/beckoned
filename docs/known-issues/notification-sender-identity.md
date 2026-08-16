@@ -1,5 +1,14 @@
 # Problem: notification sender identity & click behavior
 
+**Status: resolved** — see `native/BeckonNotifier/main.swift` (commit
+`faaa70c`). A real `.app` bundle with its own identity, split into a
+persistent `-agent` process (owns the actual notification, handles clicks)
+and a one-shot poster the daemon calls, fixed all three problems below.
+The persistent-process requirement was found live: a one-shot process that
+holds itself open for 30s to catch a click still isn't enough — once it
+exits, macOS shows "The application 'beckon' is not open anymore" rather
+than delivering the click. Left as-is below for the history/reasoning.
+
 ## What we want
 
 beckon's daemon fires a macOS notification banner from a headless
