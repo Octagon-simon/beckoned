@@ -1,6 +1,7 @@
 import { createConnection } from "node:net";
 import { basename } from "node:path";
 import { SOCKET_PATH } from "./paths.js";
+import { findAncestorAppBundleId } from "./ancestorApp.js";
 import type { HookPayload, BeckonEvent } from "./types.js";
 
 // Claude Code's Notification hooks are non-blocking (exit code is ignored),
@@ -35,6 +36,10 @@ export async function runHook(): Promise<void> {
     project: basename(payload.cwd),
     kind: payload.notification_type || payload.hook_event_name || "unknown",
     receivedAt: Date.now(),
+    // This hook process is a descendant of the actual terminal/editor app
+    // at the moment it's invoked — the daemon has no such relationship to
+    // any particular window, so this can only be resolved here, not there.
+    appBundleId: findAncestorAppBundleId(process.pid),
   };
 
   await new Promise<void>((resolve) => {

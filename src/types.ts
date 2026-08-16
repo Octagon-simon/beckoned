@@ -14,4 +14,6 @@ export interface BeckonEvent {
   project: string;
   kind: string;
   receivedAt: number;
+  /** Bundle id of the editor/terminal app the session is running in, if found by walking the hook's own process ancestry. Lets a click bring that app forward. */
+  appBundleId?: string;
 }

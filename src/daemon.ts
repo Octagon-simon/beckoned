@@ -34,10 +34,9 @@ function handleEvent(event: BeckonEvent): void {
   const label = labelFor(event.kind);
   // Two sessions can share a project (two tabs, same repo) — the session id
   // fragment is the only thing in the hook payload that tells them apart,
-  // even though it's not a friendly name. Shown in the text itself since
-  // there's no reliable click-to-focus (see notify.ts).
+  // even though it's not a friendly name.
   const sessionTag = event.sessionId.slice(-6);
-  notifyMac("Claude needs you", `${event.project} · ${sessionTag}`, label);
+  notifyMac("Claude needs you", `${event.project} · ${sessionTag}`, label, event.appBundleId);
   // Re-read on every event (cheap, debounced to ~1 per 4s per session) so a
   // topic set up after the daemon started takes effect without a restart.
   // Plain hyphen, not an em dash — ntfy's Title goes out as an HTTP header,
