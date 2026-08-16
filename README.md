@@ -35,8 +35,15 @@ machine over a Unix socket in `~/.beckon/`.
 ```bash
 git clone <this repo>
 cd beckon
+brew install terminal-notifier  # recommended — see note below
 ./scripts/install.sh
 ```
+
+Notifications use `terminal-notifier` when it's installed, and fall back to
+`osascript` otherwise. The fallback works, but macOS attributes it to Script
+Editor — clicking the notification opens a Finder window at this script's
+folder instead of just dismissing. `terminal-notifier` doesn't have that
+problem, which is why it's recommended.
 
 This builds the project, installs `beckon-daemon` as a `launchd` user agent
 (starts on login, restarts if it crashes), and prints the exact hook

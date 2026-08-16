@@ -16,6 +16,14 @@ if [ -z "$NODE_PATH" ]; then
   exit 1
 fi
 
+if ! command -v terminal-notifier >/dev/null 2>&1; then
+  echo "note: terminal-notifier not found — notifications will fall back to"
+  echo "      osascript, which macOS attributes to Script Editor (clicking one"
+  echo "      opens a Finder window at this script's folder, not useful)."
+  echo "      Recommended: brew install terminal-notifier"
+  echo
+fi
+
 echo "Building..."
 cd "$ROOT_DIR"
 npm install --no-fund --no-audit
