@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Builds beckon, installs the daemon as a launchd user agent (starts on
+# login, restarts if it dies), and prints the Claude Code hook snippet to
+# add to ~/.claude/settings.json.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+NODE_PATH="$(command -v node)"
+LABEL="ai.beckon.daemon"
+PLIST_DEST="$HOME/Library/LaunchAgents/${LABEL}.plist"
+BECKON_DIR="$HOME/.beckon"
+LOG_PATH="$BECKON_DIR/daemon.log"
+
+if [ -z "$NODE_PATH" ]; then
+  echo "error: node not found on PATH — install Node 20+ first." >&2
+  exit 1
+fi
+
+echo "Building..."
+cd "$ROOT_DIR"
+npm install --no-fund --no-audit
+npm run build
+
+mkdir -p "$BECKON_DIR" "$HOME/Library/LaunchAgents"
+
+echo "Writing launchd agent → $PLIST_DEST"
+sed \
+  -e "s#__NODE_PATH__#${NODE_PATH}#g" \
+  -e "s#__DIST_DAEMON_PATH__#${ROOT_DIR}/dist/bin/beckon-daemon.js#g" \
+  -e "s#__LOG_PATH__#${LOG_PATH}#g" \
+  "$ROOT_DIR/launchd/${LABEL}.plist" > "$PLIST_DEST"
+
+UID_NUM="$(id -u)"
+launchctl bootout "gui/${UID_NUM}" "$PLIST_DEST" >/dev/null 2>&1 || true
+launchctl bootstrap "gui/${UID_NUM}" "$PLIST_DEST"
+launchctl enable "gui/${UID_NUM}/${LABEL}"
+
+echo
+echo "beckon daemon installed and running (logs: $LOG_PATH)."
+echo
+echo "Now add this to the \"hooks\" object in ~/.claude/settings.json"
+echo "(create the file if it doesn't exist) so every Claude Code session"
+echo "on this machine reports in:"
+echo
+cat <<EOF
+{
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt|agent_needs_input|agent_completed",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${NODE_PATH} ${ROOT_DIR}/dist/bin/beckon-hook.js"
+          }
+        ]
+      }
+    ]
+  }
+}
+EOF

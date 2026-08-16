@@ -1,0 +1,21 @@
+{
+  "name": "beckon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One system notification when any of your Claude Code sessions needs your attention — across every project you have open.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "beckon-daemon": "./dist/bin/beckon-daemon.js",
+    "beckon-hook": "./dist/bin/beckon-hook.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev:daemon": "tsc -p tsconfig.json && node dist/bin/beckon-daemon.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^20.14.0"
+  }
+}

@@ -1,0 +1,51 @@
+import { createConnection } from "node:net";
+import { basename } from "node:path";
+import { SOCKET_PATH } from "./paths.js";
+import type { HookPayload, BeckonEvent } from "./types.js";
+
+// Claude Code's Notification hooks are non-blocking (exit code is ignored),
+// but stay defensive anyway: never let a slow/missing daemon add latency or
+// hang the user's session. Both stdin reading and the socket write are capped.
+const TIMEOUT_MS = 300;
+
+function readStdin(): Promise<string> {
+  return new Promise((resolve) => {
+    let data = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => (data += chunk));
+    process.stdin.on("end", () => resolve(data));
+    setTimeout(() => resolve(data), TIMEOUT_MS);
+  });
+}
+
+/** Reads one Notification hook payload from stdin and forwards it to the beckon daemon, if running. */
+export async function runHook(): Promise<void> {
+  const raw = await readStdin();
+  let payload: HookPayload;
+  try {
+    payload = JSON.parse(raw) as HookPayload;
+  } catch {
+    return; // Nothing parseable — no-op, never break the session over it.
+  }
+  if (!payload.cwd || !payload.session_id) return;
+
+  const event: BeckonEvent = {
+    source: "claude-code",
+    sessionId: payload.session_id,
+    project: basename(payload.cwd),
+    kind: payload.notification_type || payload.hook_event_name || "unknown",
+    receivedAt: Date.now(),
+  };
+
+  await new Promise<void>((resolve) => {
+    const socket = createConnection(SOCKET_PATH);
+    const done = (): void => {
+      socket.destroy();
+      resolve();
+    };
+    socket.setTimeout(TIMEOUT_MS, done);
+    socket.on("connect", () => socket.write(JSON.stringify(event) + "\n", done));
+    // Daemon not running, socket missing, permission error, etc. — fine, just skip.
+    socket.on("error", done);
+  });
+}
