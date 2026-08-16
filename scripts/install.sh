@@ -43,8 +43,21 @@ launchctl bootout "gui/${UID_NUM}" "$PLIST_DEST" >/dev/null 2>&1 || true
 launchctl bootstrap "gui/${UID_NUM}" "$PLIST_DEST"
 launchctl enable "gui/${UID_NUM}/${LABEL}"
 
+NTFY_TOPIC="$("$NODE_PATH" "$ROOT_DIR/dist/bin/beckon-config.js")"
+
 echo
 echo "beckon daemon installed and running (logs: $LOG_PATH)."
+echo
+echo "Mobile push (optional): install the ntfy app (iOS/Android — ntfy.sh/app),"
+echo "subscribe to this topic, and every notification also reaches your phone,"
+echo "even if you're not near this machine:"
+echo
+echo "    ${NTFY_TOPIC}"
+echo
+echo "This topic is your only 'auth' on the public ntfy.sh server — treat it"
+echo "like a shared secret. It's stored in ~/.beckon/config.json; re-run"
+echo "'node ${ROOT_DIR}/dist/bin/beckon-config.js' any time to see it again,"
+echo "or run your own ntfy server and set ntfyServer in that file."
 echo
 echo "Now add this to the \"hooks\" object in ~/.claude/settings.json"
 echo "(create the file if it doesn't exist) so every Claude Code session"

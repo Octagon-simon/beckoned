@@ -7,7 +7,8 @@
   "type": "module",
   "bin": {
     "beckon-daemon": "./dist/bin/beckon-daemon.js",
-    "beckon-hook": "./dist/bin/beckon-hook.js"
+    "beckon-hook": "./dist/bin/beckon-hook.js",
+    "beckon-config": "./dist/bin/beckon-config.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

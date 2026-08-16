@@ -1,6 +1,8 @@
 import { createServer, type Socket } from "node:net";
 import { mkdirSync, unlinkSync } from "node:fs";
 import { notifyMac } from "./notify.js";
+import { pushToNtfy } from "./ntfy.js";
+import { readConfig } from "./config.js";
 import { BECKON_DIR, SOCKET_PATH } from "./paths.js";
 import type { BeckonEvent } from "./types.js";
 
@@ -24,7 +26,19 @@ function handleEvent(event: BeckonEvent): void {
   const last = lastNotifiedAt.get(event.sessionId) ?? 0;
   if (event.receivedAt - last < DEBOUNCE_MS) return;
   lastNotifiedAt.set(event.sessionId, event.receivedAt);
-  notifyMac("Claude needs you", event.project, labelFor(event.kind));
+
+  const label = labelFor(event.kind);
+  // Two sessions can share a project (two tabs, same repo) — the session id
+  // fragment is the only thing in the hook payload that tells them apart,
+  // even though it's not a friendly name.
+  const sessionTag = event.sessionId.slice(-6);
+  notifyMac("Claude needs you", `${event.project} · ${sessionTag}`, label, event.project);
+  // Re-read on every event (cheap, debounced to ~1 per 4s per session) so a
+  // topic set up after the daemon started takes effect without a restart.
+  // Plain hyphen, not an em dash — ntfy's Title goes out as an HTTP header,
+  // which fetch() requires to be ASCII-range (confirmed live: an em dash
+  // here throws "Cannot convert argument to a ByteString").
+  pushToNtfy(`Claude - ${event.project}`, label, readConfig());
 }
 
 function handleConnection(socket: Socket): void {
