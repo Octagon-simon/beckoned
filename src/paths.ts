@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const BECKON_DIR = join(homedir(), ".beckon");
-export const SOCKET_PATH = join(BECKON_DIR, "beckon.sock");
-export const LOG_PATH = join(BECKON_DIR, "daemon.log");
+export const BECKONED_DIR = join(homedir(), ".beckoned");
+export const SOCKET_PATH = join(BECKONED_DIR, "beckoned.sock");
+export const LOG_PATH = join(BECKONED_DIR, "daemon.log");

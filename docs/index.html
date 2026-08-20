@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>beckoned: one notification when your AI coding agent needs you</title>
+<meta name="description" content="beckoned watches Claude Code, Antigravity, Gemini CLI, and Eigent, and sends one macOS notification the moment any session needs you. Click it and you're back in the exact window.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://octagon-simon.github.io/beckoned/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="beckoned">
+<meta property="og:title" content="beckoned: one notification when your AI coding agent needs you">
+<meta property="og:description" content="Watches Claude Code, Antigravity, Gemini CLI, and Eigent. Sends one macOS notification the moment any session needs you.">
+<meta property="og:url" content="https://octagon-simon.github.io/beckoned/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="beckoned: one notification when your AI coding agent needs you">
+<meta name="twitter:description" content="Watches Claude Code, Antigravity, Gemini CLI, and Eigent. Sends one macOS notification the moment any session needs you.">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23111417%22/><path d=%22M12 4a5 5 0 0 0-5 5v3.6c0 .5-.2 1-.6 1.4L5 15.5V17h14v-1.5l-1.4-1.5c-.4-.4-.6-.9-.6-1.4V9a5 5 0 0 0-5-5Z%22 fill=%22%2337D67A%22/><path d=%22M9.5 19a2.5 2.5 0 0 0 5 0h-5Z%22 fill=%22%2337D67A%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "beckoned",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS",
+  "description": "Sends one macOS notification when a Claude Code, Antigravity, Gemini CLI, or Eigent session needs your attention.",
+  "url": "https://octagon-simon.github.io/beckoned/",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "license": "https://github.com/Octagon-simon/beckoned/blob/main/LICENSE"
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0D0F11;
+    --panel: #16191C;
+    --panel-2: #1C2023;
+    --line: #262B2F;
+    --line-soft: #1B1F22;
+    --ink: #EDEFF1;
+    --ink-dim: #9BA3AA;
+    --ink-faint: #5F676E;
+    --green: #37D67A;
+    --green-dim: #2A9E5B;
+    --amber: #E8A33D;
+    --radius: 10px;
+    --measure: 1120px;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Faint fixed dot grid, restrained, not a glow */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #FFFFFF0D 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  code, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+  a { color: inherit; }
+  .measure { max-width: var(--measure); margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+  img, svg { display: block; max-width: 100%; }
+  ::selection { background: rgba(55, 214, 122, 0.25); color: var(--ink); }
+
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Nav */
+  header.site {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13, 15, 17, 0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  nav.measure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .brand svg { width: 18px; height: 18px; }
+  .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--ink-dim); }
+  .nav-links a { text-decoration: none; transition: color 150ms ease; }
+  .nav-links a:hover { color: var(--ink); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-solid { background: var(--ink); color: #0D0F11; border-color: var(--ink); font-weight: 600; }
+  .btn-solid:hover { background: #D5D9DC; }
+  .btn-line { background: transparent; color: var(--ink); }
+  .btn-line:hover { border-color: var(--ink-dim); }
+  .btn svg { width: 15px; height: 15px; }
+
+  /* Hero */
+  .hero { padding: 84px 0 64px; }
+  .hero-inner { max-width: 760px; }
+  .hero h1 {
+    font-size: clamp(30px, 4.6vw, 46px);
+    line-height: 1.18;
+  }
+  .hero p.lead {
+    margin: 22px 0 0;
+    font-size: 17px;
+    color: var(--ink-dim);
+    max-width: 620px;
+  }
+  .hero-actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+
+  .install-block {
+    margin-top: 40px;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .install-block .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 11px;
+    color: var(--ink-faint);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .install-block .lines { padding: 14px 16px; }
+  .install-block .line { display: flex; gap: 10px; font-size: 13.5px; font-family: 'JetBrains Mono', monospace; }
+  .install-block .line + .line { margin-top: 6px; }
+  .install-block .prompt { color: var(--green); user-select: none; }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink-dim);
+    border-radius: 5px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+  .copy-btn:hover { border-color: var(--green-dim); color: var(--green); }
+
+  /* Notification stack, real macOS banner look */
+  .notif-stack {
+    margin-top: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 380px;
+  }
+  .notif {
+    display: flex;
+    gap: 11px;
+    background: #23262A;
+    border: 1px solid #2E3237;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.35);
+  }
+  .notif:nth-child(2) { opacity: 0.72; transform: scale(0.98); }
+  .notif:nth-child(3) { opacity: 0.48; transform: scale(0.96); }
+  .notif .glyph {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #111417;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .notif .glyph svg { width: 17px; height: 17px; }
+  .notif .txt { min-width: 0; }
+  .notif .row1 { display: flex; align-items: baseline; gap: 8px; }
+  .notif .app { font-size: 12.5px; font-weight: 600; color: #F2F3F4; }
+  .notif .when { font-size: 11px; color: #6E747A; margin-left: auto; }
+  .notif .sub { font-size: 11.5px; color: #8A9096; font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+  .notif .msg { font-size: 12.5px; color: #C7CBCF; margin-top: 3px; }
+
+  /* Sections */
+  section { padding: 76px 0; border-top: 1px solid var(--line-soft); }
+  .head { max-width: 560px; margin-bottom: 44px; }
+  .head h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.3; }
+  .head p { color: var(--ink-dim); margin-top: 12px; font-size: 15.5px; }
+
+  p.body-text { color: var(--ink-dim); font-size: 15.5px; max-width: 640px; }
+  p.body-text + p.body-text { margin-top: 14px; }
+  p.body-text strong { color: var(--ink); font-weight: 600; }
+
+  blockquote.pull {
+    margin: 28px 0 0;
+    padding: 4px 0 4px 18px;
+    border-left: 2px solid var(--green-dim);
+    font-size: 15.5px;
+    color: var(--ink);
+    max-width: 560px;
+  }
+
+  /* How it works, connected timeline */
+  .timeline { max-width: 640px; }
+  .tl-item { display: flex; gap: 20px; position: relative; }
+  .tl-item .marker {
+    flex-shrink: 0;
+    width: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tl-item .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    margin-top: 6px;
+  }
+  .tl-item .stem { width: 1px; flex: 1; background: var(--line); margin-top: 8px; }
+  .tl-item:last-child .stem { display: none; }
+  .tl-item .content { padding-bottom: 34px; }
+  .tl-item h3 { font-size: 16px; margin-bottom: 6px; }
+  .tl-item p { font-size: 14.5px; color: var(--ink-dim); margin: 0; max-width: 480px; }
+  .tl-item code { font-size: 13px; background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
+
+  /* Tools list, no fake monograms */
+  .tools-list { border-top: 1px solid var(--line-soft); }
+  .tool-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 90px;
+    gap: 20px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tool-row .name { font-size: 15px; font-weight: 600; }
+  .tool-row .desc { font-size: 14px; color: var(--ink-dim); }
+  .tool-row .state { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--green); text-align: right; }
+
+  /* Matrix table */
+  .matrix { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th {
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    padding: 12px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody td { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); color: var(--ink-dim); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child { color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .yes { color: var(--green); }
+  .no { color: var(--ink-faint); }
+
+  /* Install detail */
+  .install-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .code-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .code-card .head-bar { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; font-weight: 500; color: var(--ink); font-family: 'JetBrains Mono', monospace; }
+  .code-card pre { margin: 0; padding: 14px; font-size: 12.5px; overflow-x: auto; color: var(--ink-dim); font-family: 'JetBrains Mono', monospace; }
+  .code-card pre .grn { color: var(--green); }
+  .code-card pre .cmt { color: var(--ink-faint); }
+
+  footer.site { border-top: 1px solid var(--line-soft); padding: 32px 0 40px; }
+  footer.site .measure { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--ink-faint); }
+  footer.site a { text-decoration: none; }
+  footer.site a:hover { color: var(--ink-dim); }
+  .foot-links { display: flex; gap: 20px; }
+
+  @media (max-width: 780px) {
+    .install-detail { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .tool-row { grid-template-columns: 1fr; gap: 4px; }
+    .tool-row .state { text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <nav class="measure">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.9c0 .6-.24 1.18-.66 1.6L4 16.83V19h16v-2.17l-1.34-2.32a2.27 2.27 0 0 1-.66-1.6V9a6 6 0 0 0-6-6Z" fill="none" stroke="#37D67A" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 21a2.5 2.5 0 0 0 5 0h-5Z" fill="#37D67A"/></svg>
+      beckoned
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#kinds">What it sends</a>
+      <a href="#tools">Tools</a>
+      <a href="#install">Install</a>
+    </div>
+    <a class="btn btn-line" href="https://github.com/Octagon-simon/beckoned" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.5 0-.24-.01-1.04-.01-1.89-2.78.62-3.37-1.22-3.37-1.22-.46-1.2-1.11-1.52-1.11-1.52-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 2.5-.35c.85 0 1.71.12 2.5.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.35 4.79-4.58 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .28.18.61.69.5A10.26 10.26 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/></svg>
+      GitHub
+    </a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <section class="hero" style="border-top: none;">
+    <div class="measure">
+      <div class="hero-inner">
+        <h1>I kept losing track of which terminal was actually waiting on me.</h1>
+        <p class="lead">
+          So I built beckoned. It watches every Claude Code, Antigravity, Gemini CLI, and Eigent session running
+          on your machine, and sends one plain notification the moment any of them needs you. Click it and you land
+          back in the exact window, not just the app.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-solid" href="#install">Install beckoned</a>
+          <a class="btn btn-line" href="https://github.com/Octagon-simon/beckoned" target="_blank" rel="noopener">Read the source</a>
+        </div>
+
+        <div class="install-block">
+          <div class="bar">
+            <span>terminal</span>
+            <button class="copy-btn" data-copy="npm install -g beckoned && beckoned-setup">copy</button>
+          </div>
+          <div class="lines">
+            <div class="line"><span class="prompt">$</span><code>npm install -g beckoned</code></div>
+            <div class="line"><span class="prompt">$</span><code>beckoned-setup</code></div>
+          </div>
+        </div>
+
+        <div class="notif-stack" aria-hidden="true">
+          <div class="notif">
+            <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+            <div class="txt">
+              <div class="row1"><span class="app">Claude needs you</span><span class="when">now</span></div>
+              <div class="sub">pulpit-ai · Antigravity IDE</div>
+              <div class="msg">needs permission to run something</div>
+            </div>
+          </div>
+          <div class="notif">
+            <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#37D67A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+            <div class="txt">
+              <div class="row1"><span class="app">Eigent needs you</span><span class="when">2m</span></div>
+              <div class="sub">Eigent · developer_agent</div>
+              <div class="msg">finished a task</div>
+            </div>
+          </div>
+          <div class="notif">
+            <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="#6EA8FE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+            <div class="txt">
+              <div class="row1"><span class="app">Gemini needs you</span><span class="when">6m</span></div>
+              <div class="sub">beckoned · Terminal</div>
+              <div class="msg">is waiting on you</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="problem">
+    <div class="measure">
+      <div class="head">
+        <h2>Every one of these tools can notify you. None of them tell you which project.</h2>
+      </div>
+      <p class="body-text">
+        Run more than one AI coding session at once and it gets hard to keep straight, different projects,
+        different terminal tabs, different editor windows. One of them is sitting there waiting on a permission
+        prompt while you're three tabs over reading something else.
+      </p>
+      <p class="body-text">
+        beckoned doesn't replace what each tool already does. It sits underneath all of them and says
+        <strong>this one, in that project, needs you</strong>, no matter which tool it is or how many you have open.
+      </p>
+      <blockquote class="pull">There's no menu bar icon, and it doesn't collect or send anything about what you're doing. It just sits there and does its one job.</blockquote>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="measure">
+      <div class="head">
+        <h2>Three small pieces, no dashboard</h2>
+        <p>A hook, a background daemon, and your Mac's own notification center. That's the whole thing.</p>
+      </div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="marker"><div class="dot"></div><div class="stem"></div></div>
+          <div class="content">
+            <h3>A tool fires its own signal</h3>
+            <p>Claude Code, Antigravity, Gemini CLI, and Eigent already know when they need you, a permission prompt, a finished run. A small hook script catches that moment and forwards it.</p>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="marker"><div class="dot"></div><div class="stem"></div></div>
+          <div class="content">
+            <h3>A daemon turns it into one notification</h3>
+            <p><code>beckoned-daemon</code> runs quietly in the background, listens on a local socket, and folds anything from the same session into a single notification instead of a flood.</p>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="marker"><div class="dot"></div></div>
+          <div class="content">
+            <h3>Click it, land in the right window</h3>
+            <p>Clicking the notification reuses the exact window it came from where it can, instead of just switching apps and leaving you to hunt for the right tab.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kinds">
+    <div class="measure">
+      <div class="head">
+        <h2>What actually shows up</h2>
+        <p>Here's exactly what shows up in Notification Center, worded the way you'd actually say it.</p>
+      </div>
+      <div class="tools-list">
+        <div class="tool-row">
+          <div class="name">needs permission to run something</div>
+          <div class="desc">A tool is about to do something, run a command, write a file, and it's waiting on your say-so.</div>
+          <div class="state">permission</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">is waiting on you</div>
+          <div class="desc">The session finished its turn and is sitting idle, ready for your next instruction.</div>
+          <div class="state">idle</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">needs input</div>
+          <div class="desc">The agent hit something it can't resolve on its own and is asking you a direct question.</div>
+          <div class="state">input</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">finished a task</div>
+          <div class="desc">Whatever it was running is done. Worth a look, nothing urgent.</div>
+          <div class="state">done</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="measure">
+      <div class="head">
+        <h2>Built for four tools so far</h2>
+        <p>Each one signals "I need you" in its own way. The full story on how each was verified lives in <a href="https://github.com/Octagon-simon/beckoned/blob/main/EXTENDING.md" target="_blank" rel="noopener" style="color: var(--green); text-decoration: underline;">EXTENDING.md</a>.</p>
+      </div>
+      <div class="tools-list">
+        <div class="tool-row">
+          <div class="name">Claude Code</div>
+          <div class="desc">The reference adapter. One global hook, covers every project on the machine.</div>
+          <div class="state">built</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">Antigravity</div>
+          <div class="desc">Its own agent panel, separate from a terminal session running inside it. Set up per project.</div>
+          <div class="state">built</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">Gemini CLI</div>
+          <div class="desc">One setup for the whole machine, gated by Gemini CLI's own folder trust.</div>
+          <div class="state">built</div>
+        </div>
+        <div class="tool-row">
+          <div class="name">Eigent</div>
+          <div class="desc">Needed a small patch to Eigent's own source first, since it had no hook system at all.</div>
+          <div class="state">built</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="matrix">
+    <div class="measure">
+      <div class="head">
+        <h2>Where things stand</h2>
+      </div>
+      <div class="matrix">
+        <table>
+          <thead><tr><th>Tool or platform</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Claude Code</td><td class="yes">Supported</td><td>The reference adapter.</td></tr>
+            <tr><td>Antigravity (agent panel)</td><td class="yes">Supported</td><td>Project-local setup, run once per project.</td></tr>
+            <tr><td>Gemini CLI</td><td class="yes">Supported</td><td>Global setup, gated by folder trust.</td></tr>
+            <tr><td>Eigent</td><td class="yes">Supported</td><td>Requires a patched build of Eigent.</td></tr>
+            <tr><td>Codex CLI</td><td class="no">Not yet</td><td>Signal confirmed, adapter not built.</td></tr>
+            <tr><td>Claude Desktop</td><td class="no">Unresolved</td><td>Genuinely inconclusive so far.</td></tr>
+            <tr><td>Linux</td><td class="no">Planned</td><td><code>notify-send</code> / D-Bus, scoped but not started.</td></tr>
+            <tr><td>Windows</td><td class="no">Planned</td><td>Toast notifications, scoped but not started.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="measure">
+      <div class="head">
+        <h2>Install</h2>
+        <p>macOS only for now. Pick whichever fits how you work.</p>
+      </div>
+      <div class="install-detail">
+        <div class="code-card">
+          <div class="head-bar">npm</div>
+          <pre><span class="cmt"># installs the CLI, compiles the native notifier</span>
+<span class="grn">$</span> npm install -g beckoned
+
+<span class="cmt"># registers the background service</span>
+<span class="grn">$</span> beckoned-setup</pre>
+        </div>
+        <div class="code-card">
+          <div class="head-bar">From source</div>
+          <pre><span class="grn">$</span> git clone https://github.com/Octagon-simon/beckoned
+<span class="grn">$</span> cd beckoned
+<span class="grn">$</span> ./scripts/setup.sh</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="measure">
+    <span>MIT licensed. Stays on your machine unless you turn on mobile push.</span>
+    <div class="foot-links">
+      <a href="https://github.com/Octagon-simon/beckoned" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Octagon-simon/beckoned/blob/main/EXTENDING.md" target="_blank" rel="noopener">Extending</a>
+      <a href="https://github.com/Octagon-simon/beckoned/blob/main/publish.md" target="_blank" rel="noopener">Publishing</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      navigator.clipboard.writeText(text).then(function () {
+        var original = btn.textContent;
+        btn.textContent = 'copied';
+        setTimeout(function () { btn.textContent = original; }, 1500);
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.beckon.notifier-agent</string>
+  <string>com.beckoned.notifier-agent</string>
   <key>ProgramArguments</key>
   <array>
     <string>__NOTIFIER_BIN__</string>

@@ -1,4 +1,10 @@
 node_modules/
 dist/
 *.log
-native/Beckon.app/
+native/Beckoned.app/
+
+# Antigravity's project-local hook registration — bakes in this machine's
+# resolved node path and ~/.beckoned/opt location, so it's personal config,
+# never something to share/commit (same reason ~/.claude/settings.json
+# never lives in a repo either).
+.agents/

@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Compiles native/BeckonNotifier/main.swift into a proper .app bundle
-# (native/Beckon.app) with its own bundle identity, and ad-hoc signs it so
+# Compiles native/BeckonedNotifier/main.swift into a proper .app bundle
+# (native/Beckoned.app) with its own bundle identity, and ad-hoc signs it so
 # macOS treats it as a real app for TCC/notification purposes — the whole
-# point being a stable sender identity ("beckon") instead of whatever
+# point being a stable sender identity ("beckoned") instead of whatever
 # osascript/terminal-notifier get attributed to. See
 # docs/known-issues/notification-sender-identity.md for why.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_DIR="$ROOT_DIR/native/Beckon.app"
-BUNDLE_ID="com.beckon.notifier"
+APP_DIR="$ROOT_DIR/native/Beckoned.app"
+BUNDLE_ID="com.beckoned.notifier"
 
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
-echo "Compiling native/BeckonNotifier/main.swift..."
-swiftc "$ROOT_DIR/native/BeckonNotifier/main.swift" -o "$APP_DIR/Contents/MacOS/beckon-notifier"
+echo "Compiling native/BeckonedNotifier/main.swift..."
+swiftc "$ROOT_DIR/native/BeckonedNotifier/main.swift" -o "$APP_DIR/Contents/MacOS/beckoned-notifier"
 
 cp "$ROOT_DIR/native/Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 
@@ -27,11 +27,11 @@ cat > "$APP_DIR/Contents/Info.plist" <<EOF
     <key>CFBundleIdentifier</key>
     <string>${BUNDLE_ID}</string>
     <key>CFBundleName</key>
-    <string>beckon</string>
+    <string>beckoned</string>
     <key>CFBundleDisplayName</key>
-    <string>beckon</string>
+    <string>beckoned</string>
     <key>CFBundleExecutable</key>
-    <string>beckon-notifier</string>
+    <string>beckoned-notifier</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>

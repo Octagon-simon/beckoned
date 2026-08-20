@@ -2,7 +2,7 @@ import { createConnection } from "node:net";
 import { basename } from "node:path";
 import { SOCKET_PATH } from "./paths.js";
 import { findAncestorApp } from "./ancestorApp.js";
-import type { HookPayload, BeckonEvent } from "./types.js";
+import type { HookPayload, BeckonedEvent } from "./types.js";
 
 // Claude Code's Notification hooks are non-blocking (exit code is ignored),
 // but stay defensive anyway: never let a slow/missing daemon add latency or
@@ -19,7 +19,7 @@ function readStdin(): Promise<string> {
   });
 }
 
-/** Reads one Notification hook payload from stdin and forwards it to the beckon daemon, if running. */
+/** Reads one Notification hook payload from stdin and forwards it to the beckoned daemon, if running. */
 export async function runHook(): Promise<void> {
   const raw = await readStdin();
   let payload: HookPayload;
@@ -35,7 +35,7 @@ export async function runHook(): Promise<void> {
   // particular window, so this can only be resolved here, not there.
   const app = findAncestorApp(process.pid);
 
-  const event: BeckonEvent = {
+  const event: BeckonedEvent = {
     source: "claude-code",
     sessionId: payload.session_id,
     project: basename(payload.cwd),

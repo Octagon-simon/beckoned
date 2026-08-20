@@ -1,0 +1,72 @@
+# Publishes to npm and creates a GitHub Release on each version tag —
+# same shape as lacuna's .github/workflows/release.yml (tag-triggered,
+# npm ci → build → gh release → npm publish, NPM_TOKEN secret).
+#
+# One deliberate difference from lacuna: lacuna force-commits its built
+# dist/ back into git history at release time, because it's also consumed
+# via a git/GitHub-Action install path that needs dist/ present in the
+# tagged commit itself. beckoned is npm-registry-only — `files` in
+# package.json already controls what ships in the published tarball
+# (dist/ built fresh right here), so there's no separate consumer that
+# needs dist/ committed to git too. Skipping that step on purpose, not by
+# oversight.
+#
+# Also runs on macos-latest (not ubuntu, unlike lacuna) specifically so the
+# native notifier compile step (swiftc) is exercised as a build-gate before
+# publishing — npm publish itself doesn't need the compiled binary (it's
+# built locally by each installer's own postinstall, never shipped in the
+# tarball), but a publish that skipped verifying it still compiles would
+# defeat the point of gating on it at all.
+#
+# Trigger: push a version tag, e.g.
+#   git tag v0.1.0 && git push origin v0.1.0
+# (scripts/release.sh does this for you.) Or run manually from the Actions tab.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to create the GitHub Release
+  id-token: write # npm provenance
+
+jobs:
+  build-and-release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm run build
+
+      - name: Verify native notifier compiles
+        run: ./scripts/build-notifier.sh
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "${TAG}" \
+            --title "${TAG}" \
+            --generate-notes \
+            --latest
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

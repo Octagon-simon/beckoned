@@ -1,28 +1,28 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { BECKON_DIR } from "./paths.js";
+import { BECKONED_DIR } from "./paths.js";
 
-const CONFIG_PATH = join(BECKON_DIR, "config.json");
+const CONFIG_PATH = join(BECKONED_DIR, "config.json");
 
-export interface BeckonConfig {
+export interface BeckonedConfig {
   /** ntfy.sh topic to push mobile notifications to. Unset = mobile push disabled. */
   ntfyTopic?: string;
   /** Defaults to the public instance. Point at a self-hosted server for full privacy. */
   ntfyServer?: string;
 }
 
-export function readConfig(): BeckonConfig {
+export function readConfig(): BeckonedConfig {
   if (!existsSync(CONFIG_PATH)) return {};
   try {
-    return JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as BeckonConfig;
+    return JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as BeckonedConfig;
   } catch {
     return {};
   }
 }
 
-function writeConfig(config: BeckonConfig): void {
-  mkdirSync(BECKON_DIR, { recursive: true });
+function writeConfig(config: BeckonedConfig): void {
+  mkdirSync(BECKONED_DIR, { recursive: true });
   writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n");
 }
 
@@ -35,7 +35,7 @@ function writeConfig(config: BeckonConfig): void {
 export function ensureNtfyTopic(): string {
   const config = readConfig();
   if (config.ntfyTopic) return config.ntfyTopic;
-  const topic = `beckon-${randomBytes(8).toString("hex")}`;
+  const topic = `beckoned-${randomBytes(8).toString("hex")}`;
   writeConfig({ ...config, ntfyTopic: topic });
   return topic;
 }

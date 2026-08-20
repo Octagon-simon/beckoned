@@ -1,19 +1,43 @@
 {
-  "name": "beckon",
+  "name": "beckoned",
   "version": "0.1.0",
-  "private": true,
-  "description": "One system notification when any of your Claude Code sessions needs your attention — across every project you have open.",
+  "description": "One system notification when any of your AI coding sessions needs your attention — across every project you have open.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Octagon-simon/beckoned.git"
+  },
   "license": "MIT",
   "type": "module",
+  "os": ["darwin"],
+  "author": "Simon Ugorji <ugorji757@gmail.com>",
   "bin": {
-    "beckon-daemon": "./dist/bin/beckon-daemon.js",
-    "beckon-hook": "./dist/bin/beckon-hook.js",
-    "beckon-config": "./dist/bin/beckon-config.js"
+    "beckoned-daemon": "./dist/bin/beckoned-daemon.js",
+    "beckoned-hook": "./dist/bin/beckoned-hook.js",
+    "beckoned-antigravity-hook": "./dist/bin/beckoned-antigravity-hook.js",
+    "beckoned-antigravity-init": "./dist/bin/beckoned-antigravity-init.js",
+    "beckoned-eigent-hook": "./dist/bin/beckoned-eigent-hook.js",
+    "beckoned-gemini-cli-hook": "./dist/bin/beckoned-gemini-cli-hook.js",
+    "beckoned-gemini-init": "./dist/bin/beckoned-gemini-init.js",
+    "beckoned-config": "./dist/bin/beckoned-config.js",
+    "beckoned-test": "./dist/bin/beckoned-test.js",
+    "beckoned-setup": "./scripts/setup.sh"
   },
+  "files": [
+    "dist",
+    "native/BeckonedNotifier",
+    "native/Resources",
+    "launchd",
+    "scripts/build-notifier.sh",
+    "scripts/setup.sh",
+    "scripts/postinstall.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "dev:daemon": "tsc -p tsconfig.json && node dist/bin/beckon-daemon.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "dev:daemon": "tsc -p tsconfig.json && node dist/bin/beckoned-daemon.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build",
+    "postinstall": "node scripts/postinstall.js",
+    "release": "bash scripts/release.sh"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

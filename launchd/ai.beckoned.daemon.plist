@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>ai.beckon.daemon</string>
+  <string>ai.beckoned.daemon</string>
   <key>ProgramArguments</key>
   <array>
     <string>__NODE_PATH__</string>

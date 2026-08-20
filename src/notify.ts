@@ -3,17 +3,17 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-// dist/src/notify.js -> ../../native/Beckon.app (repo root, two levels up
+// dist/src/notify.js -> ../../native/Beckoned.app (repo root, two levels up
 // from dist/src). Built by scripts/build-notifier.sh.
 const NOTIFIER_BIN = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "..",
   "native",
-  "Beckon.app",
+  "Beckoned.app",
   "Contents",
   "MacOS",
-  "beckon-notifier",
+  "beckoned-notifier",
 );
 
 export interface ClickTarget {
@@ -25,9 +25,9 @@ export interface ClickTarget {
 }
 
 /**
- * Fires a native macOS notification via the beckon-notifier helper — a
- * small signed .app bundle (native/BeckonNotifier) built specifically to
- * give beckon a real sender identity, since neither osascript (attributed
+ * Fires a native macOS notification via the beckoned-notifier helper — a
+ * small signed .app bundle (native/BeckonedNotifier) built specifically to
+ * give beckoned a real sender identity, since neither osascript (attributed
  * to Script Editor) nor terminal-notifier (its own generic identity, and a
  * click action that never worked reliably) could do that. See
  * docs/known-issues/notification-sender-identity.md.
@@ -39,13 +39,13 @@ export interface ClickTarget {
  */
 export function notifyMac(title: string, subtitle: string, message: string, target?: ClickTarget): void {
   if (!existsSync(NOTIFIER_BIN)) {
-    console.error(`[beckon] notifier binary missing at ${NOTIFIER_BIN} — run scripts/build-notifier.sh`);
+    console.error(`[beckoned] notifier binary missing at ${NOTIFIER_BIN} — run scripts/build-notifier.sh`);
     return;
   }
   const args = ["-title", title, "-subtitle", subtitle, "-message", message];
   if (target?.activateBundleId) args.push("-activate", target.activateBundleId);
   if (target?.editorCliPath && target.cwd) args.push("-reuseCli", target.editorCliPath, "-reuseProject", target.cwd);
   execFile(NOTIFIER_BIN, args, (err, _stdout, stderr) => {
-    if (err) console.error("[beckon] notification failed:", err.message, stderr);
+    if (err) console.error("[beckoned] notification failed:", err.message, stderr);
   });
 }

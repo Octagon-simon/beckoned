@@ -1,20 +1,20 @@
 # Problem: notification sender identity & click behavior
 
-**Status: resolved** — see `native/BeckonNotifier/main.swift` (commit
+**Status: resolved** — see `native/BeckonedNotifier/main.swift` (commit
 `faaa70c`). A real `.app` bundle with its own identity, split into a
 persistent `-agent` process (owns the actual notification, handles clicks)
 and a one-shot poster the daemon calls, fixed all three problems below.
 The persistent-process requirement was found live: a one-shot process that
 holds itself open for 30s to catch a click still isn't enough — once it
-exits, macOS shows "The application 'beckon' is not open anymore" rather
+exits, macOS shows "The application 'beckoned' is not open anymore" rather
 than delivering the click. Left as-is below for the history/reasoning.
 
 ## What we want
 
-beckon's daemon fires a macOS notification banner from a headless
+beckoned's daemon fires a macOS notification banner from a headless
 background process (no windows, no UI, runs under `launchd`). We want:
 
-1. The notification to visually appear as **from "beckon"** — its own name
+1. The notification to visually appear as **from "beckoned"** — its own name
    and icon, not a generic tool's.
 2. Clicking it to either do something useful (ideally: bring the right
    session's window forward) or, at minimum, just dismiss cleanly — not
@@ -41,7 +41,7 @@ CLI (<https://github.com/julienXX/terminal-notifier>) built specifically to
 avoid the Script Editor problem — and it does: no Finder popup. But:
 
 - **Sender identity**: notifications show as "terminal-notifier" (its own
-  name/icon), not "beckon" — no flag exposes a custom name+icon without
+  name/icon), not "beckoned" — no flag exposes a custom name+icon without
   more setup (see leads below).
 - **Click action**: we tried `-execute` running a generated AppleScript
   that raises the window whose title matches the project name, via
@@ -79,7 +79,7 @@ avoid the Script Editor problem — and it does: no Finder popup. But:
   and isn't scriptable that way.
 - A custom sender name+icon likely means giving the daemon (or a small
   helper it shells out to) its own proper **app bundle identity** — e.g.
-  via `osacompile -o Beckon.app ...` to compile the AppleScript into a
+  via `osacompile -o Beckoned.app ...` to compile the AppleScript into a
   bundle with its own `Info.plist`/icon, or a minimal native (Swift/ObjC)
   helper using `UNUserNotificationCenter` directly, which is what apps with
   clean notification identity actually use under the hood. Neither has been

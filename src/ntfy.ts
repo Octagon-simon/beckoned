@@ -1,4 +1,4 @@
-import type { BeckonConfig } from "./config.js";
+import type { BeckonedConfig } from "./config.js";
 
 const DEFAULT_SERVER = "https://ntfy.sh";
 
@@ -20,7 +20,7 @@ function headerSafe(s: string): string {
  * push is opt-in. Fire-and-forget: a failed push should never take the
  * daemon down or block the local macOS notification.
  */
-export function pushToNtfy(title: string, message: string, config: BeckonConfig): void {
+export function pushToNtfy(title: string, message: string, config: BeckonedConfig): void {
   if (!config.ntfyTopic) return;
   const server = (config.ntfyServer ?? DEFAULT_SERVER).replace(/\/+$/, "");
   const url = `${server}/${config.ntfyTopic}`;
@@ -29,6 +29,6 @@ export function pushToNtfy(title: string, message: string, config: BeckonConfig)
     headers: { Title: headerSafe(title), Priority: "high" },
     body: message,
   }).catch((err) => {
-    console.error("[beckon] ntfy push failed:", err instanceof Error ? err.message : String(err));
+    console.error("[beckoned] ntfy push failed:", err instanceof Error ? err.message : String(err));
   });
 }
