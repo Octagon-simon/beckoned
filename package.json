@@ -1,6 +1,6 @@
 {
   "name": "beckoned",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One system notification when any of your AI coding sessions needs your attention — across every project you have open.",
   "repository": {
     "type": "git",
@@ -8,7 +8,9 @@
   },
   "license": "MIT",
   "type": "module",
-  "os": ["darwin"],
+  "os": [
+    "darwin"
+  ],
   "author": "Simon Ugorji <ugorji757@gmail.com>",
   "bin": {
     "beckoned-daemon": "./dist/bin/beckoned-daemon.js",
